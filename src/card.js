@@ -24,6 +24,5 @@ export function draw(canvas, { a, b }) {
   const win = sa === sb ? (a.followers >= b.followers ? a : b) : sa > sb ? a : b;
   box('#14122b', 0, 1080, 1080, 270);
   text('@' + win.handle + ' WINS ' + Math.max(sa, sb) + '–' + Math.min(sa, sb), 540, 1200, 96, '#ffe14a');
-  text('Fight yours at ' + location.host, 540, 1295, 42, '#fff');
   return win;
 }
