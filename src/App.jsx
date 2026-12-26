@@ -20,6 +20,7 @@ export default function App() {
     document.fonts.load('80px Anton').then(() => {
       setWinner(draw(canvas.current, result));
       canvas.current.scrollIntoView({ behavior: 'smooth' });
+      window.mindcase?.finish(); // user got their result
     });
   }, [result]);
 
@@ -27,6 +28,7 @@ export default function App() {
 
   async function fight(e) {
     e.preventDefault();
+    window.mindcase?.start(); // user started a battle
     setBusy(true);
     setResult(null);
     setWinner(null);
@@ -67,7 +69,7 @@ export default function App() {
     <main>
       {busy && <Fight a={a} b={b} ko={ko} />}
       <h1>RATIOD</h1>
-      <p>Two X accounts. Five rounds. One winner.</p>
+      <p>Two X accounts. Four rounds. One winner.</p>
       <form onSubmit={fight}>
         <input id="a" value={a} onChange={e => setA(e.target.value)} placeholder="@you" aria-label="Your X handle" required />
         <input id="b" value={b} onChange={e => setB(e.target.value)} placeholder="@your rival" aria-label="Rival X handle" required />
@@ -81,6 +83,7 @@ export default function App() {
           <button onClick={post} disabled={!winner}>Call them out on X</button>
         </section>
       )}
+      <p><small>Privacy: the Mindcase badge runs a quick bot check and stores a scrambled IP address to count users.</small></p>
     </main>
   );
 }
