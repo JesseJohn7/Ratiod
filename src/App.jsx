@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { draw } from './card.js';
+import Fight from './Fight.jsx';
 
 const query = new URLSearchParams(location.search);
 
@@ -24,12 +25,18 @@ export default function App() {
 
   async function fight(e) {
     e.preventDefault();
-    setBusy(true); setResult(null); setWinner(null); setMsg('Fighting… this can take a few seconds.');
+    setBusy(true);
+    setResult(null);
+    setWinner(null);
+    setMsg('');
     try {
-      const r = await fetch('/api/battle?' + new URLSearchParams({ a, b }));
+      const [r] = await Promise.all([
+        fetch('/api/battle?' + new URLSearchParams({ a, b })),
+        new Promise(done => setTimeout(done, 3000))
+      ]);
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
-      setResult(d); setMsg('');
+      setResult(d);
     } catch (err) {
       setMsg(err.message || 'Something broke. Try again.');
     }
@@ -42,7 +49,9 @@ export default function App() {
       if (navigator.canShare?.({ files: [file] }))
         return navigator.share({ files: [file], text: 'Rematch? ' + link() }).catch(() => {});
       const el = document.createElement('a');
-      el.href = URL.createObjectURL(blob); el.download = file.name; el.click();
+      el.href = URL.createObjectURL(blob);
+      el.download = file.name;
+      el.click();
     });
   }
 
@@ -51,6 +60,7 @@ export default function App() {
 
   return (
     <main>
+      {busy && <Fight a={a} b={b} />}
       <h1>RATIOD</h1>
       <p>Two X accounts. Five rounds. One winner.</p>
       <form onSubmit={fight}>
