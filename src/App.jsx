@@ -3,12 +3,14 @@ import { draw } from './card.js';
 import Fight from './Fight.jsx';
 
 const query = new URLSearchParams(location.search);
+const wait = ms => new Promise(done => setTimeout(done, ms));
 
 export default function App() {
   const [a, setA] = useState(query.get('a') || '');
   const [b, setB] = useState(query.get('b') || '');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ko, setKo] = useState(null);
   const [result, setResult] = useState(null);
   const [winner, setWinner] = useState(null);
   const canvas = useRef(null);
@@ -32,14 +34,17 @@ export default function App() {
     try {
       const [r] = await Promise.all([
         fetch('/api/battle?' + new URLSearchParams({ a, b })),
-        new Promise(done => setTimeout(done, 3000))
+        wait(1500)
       ]);
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
+      setKo({ ...d, win: draw(document.createElement('canvas'), d) });
+      await wait(2800);
       setResult(d);
     } catch (err) {
       setMsg(err.message || 'Something broke. Try again.');
     }
+    setKo(null);
     setBusy(false);
   }
 
@@ -60,7 +65,7 @@ export default function App() {
 
   return (
     <main>
-      {busy && <Fight a={a} b={b} />}
+      {busy && <Fight a={a} b={b} ko={ko} />}
       <h1>RATIOD</h1>
       <p>Two X accounts. Five rounds. One winner.</p>
       <form onSubmit={fight}>
