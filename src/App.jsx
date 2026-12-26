@@ -1,0 +1,71 @@
+import { useEffect, useRef, useState } from 'react';
+import { draw } from './card.js';
+
+const query = new URLSearchParams(location.search);
+
+export default function App() {
+  const [a, setA] = useState(query.get('a') || '');
+  const [b, setB] = useState(query.get('b') || '');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  const [winner, setWinner] = useState(null);
+  const canvas = useRef(null);
+
+  useEffect(() => {
+    if (!result) return;
+    document.fonts.load('80px Anton').then(() => {
+      setWinner(draw(canvas.current, result));
+      canvas.current.scrollIntoView({ behavior: 'smooth' });
+    });
+  }, [result]);
+
+  const link = () => `${location.origin}/?a=${result.b.handle}&b=${result.a.handle}`;
+
+  async function fight(e) {
+    e.preventDefault();
+    setBusy(true); setResult(null); setWinner(null); setMsg('Fighting… this can take a few seconds.');
+    try {
+      const r = await fetch('/api/battle?' + new URLSearchParams({ a, b }));
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      setResult(d); setMsg('');
+    } catch (err) {
+      setMsg(err.message || 'Something broke. Try again.');
+    }
+    setBusy(false);
+  }
+
+  function share() {
+    canvas.current.toBlob(async blob => {
+      const file = new File([blob], 'ratiod.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] }))
+        return navigator.share({ files: [file], text: 'Rematch? ' + link() }).catch(() => {});
+      const el = document.createElement('a');
+      el.href = URL.createObjectURL(blob); el.download = file.name; el.click();
+    });
+  }
+
+  const post = () => open('https://x.com/intent/post?text=' + encodeURIComponent(
+    `@${result.a.handle} vs @${result.b.handle}: @${winner.handle} takes it. Rematch? ${link()}`));
+
+  return (
+    <main>
+      <h1>RATIOD</h1>
+      <p>Two X accounts. Five rounds. One winner.</p>
+      <form onSubmit={fight}>
+        <input id="a" value={a} onChange={e => setA(e.target.value)} placeholder="@you" aria-label="Your X handle" required />
+        <input id="b" value={b} onChange={e => setB(e.target.value)} placeholder="@your rival" aria-label="Rival X handle" required />
+        <button disabled={busy}>Fight</button>
+      </form>
+      <p role="status">{msg}</p>
+      {result && (
+        <section>
+          <canvas ref={canvas} width="1080" height="1350" aria-label="Battle result card" />
+          <button onClick={share} disabled={!winner}>Share the result</button>
+          <button onClick={post} disabled={!winner}>Call them out on X</button>
+        </section>
+      )}
+    </main>
+  );
+}
